@@ -36,7 +36,7 @@ type UploadKeysAPI interface {
 func UploadCrossSigningDeviceKeys(
 	req *http.Request,
 	keyserverAPI UploadKeysAPI, device *api.Device,
-	accountAPI auth.GetAccountByPassword, cfg *config.ClientAPI,
+	accountAPI api.UserLoginAPI, cfg *config.ClientAPI,
 ) util.JSONResponse {
 	uploadReq := &crossSigningRequest{}
 	uploadRes := &api.PerformUploadDeviceKeysResponse{}
@@ -90,8 +90,8 @@ func UploadCrossSigningDeviceKeys(
 			}
 		}
 		typePassword := auth.LoginTypePassword{
-			GetAccountByPassword: accountAPI,
-			Config:               cfg,
+			UserAPI: accountAPI,
+			Config:  cfg,
 		}
 		if _, authErr := typePassword.Login(req.Context(), &uploadReq.Auth.PasswordRequest); authErr != nil {
 			return *authErr
