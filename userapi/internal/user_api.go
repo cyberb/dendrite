@@ -627,9 +627,13 @@ func (a *UserInternalAPI) queryAppServiceToken(ctx context.Context, token, appSe
 	if localpart != "" { // AS is masquerading as another user
 		// Verify that the user is registered
 		account, err := a.DB.GetAccountByLocalpart(ctx, localpart, domain)
-		// Verify that the account exists and either appServiceID matches or
-		// it belongs to the appservice user namespaces
-		if err == nil && (account.AppServiceID == appService.ID || appService.IsInterestedInUserID(appServiceUserID)) {
+		// An appservice may masquerade as any user within its declared
+		// namespaces whether or not that account has been provisioned yet;
+		// ghost users are registered lazily. Authorize on namespace
+		// membership first so a not-yet-created account does not produce a
+		// spurious 403 during the homeserver startup window.
+		if appService.IsInterestedInUserID(appServiceUserID) ||
+			(err == nil && account.AppServiceID == appService.ID) {
 			// Set the userID of dummy device
 			dev.UserID = appServiceUserID
 			return &dev, nil
